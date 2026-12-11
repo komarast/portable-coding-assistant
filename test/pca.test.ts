@@ -8,10 +8,10 @@ import * as path from 'node:path';
 import { SessionState } from '../src/core/types';
 import { getModelForTier, getPricingRates, PROVIDER_CATALOG } from '../src/core/providers';
 import { parseToolBlock, runAgentTurn } from '../src/core/agent';
-import { compactHistory } from '../src/core/prompt';
+import { buildSystemPrompt, compactHistory } from '../src/core/prompt';
 import { testSingleEndpoint } from '../src/core/endpointProbe';
 import { llmChatCompletion } from '../src/core/llmClient';
-import { listAvailableSkills } from '../src/core/skills';
+import { getSkillContent, listAvailableSkills } from '../src/core/skills';
 import { dispatchTool } from '../src/tools';
 import { toolEditFile, toolListFiles, toolReadFile, toolSearchText, undoLastEdit } from '../src/tools/fileTools';
 import { toolInspectXaml, toolScaffoldXaml, toolValidateXaml } from '../src/tools/xamlTools';
@@ -29,10 +29,12 @@ function makeSession(overrides: Partial<SessionState['config']> = {}): SessionSt
       baseUrl: '',
       maxSessionCostUsd: 0.5,
       maxToolSteps: 12,
-      maxReadLines: 200,
-      keepRecentTurns: 10,
+      maxReadLines: 120,
+      maxOutputTokens: 2048,
+      keepRecentTurns: 6,
       autoApprove: true,
       streaming: false,
+      tokenSaver: true,
       noTools: false,
       ...overrides,
     },
@@ -92,6 +94,44 @@ describe('PCA Core Unit Tests', () => {
     ]) {
       assert.ok(skills.includes(expected), `Expected bundled skill ${expected}`);
     }
+  });
+
+  it('compacts large SKILL.md files by >90% in tokenSaver mode', () => {
+    const full = getSkillContent('uipath-rpa', REPO_ROOT, REPO_ROOT, false);
+    const compact = getSkillContent('uipath-rpa', REPO_ROOT, REPO_ROOT, true);
+    assert.ok(full.length > 30000);
+    assert.ok(compact.length < 2200, `Expected compact skill < 2200 chars, got ${compact.length}`);
+    assert.match(compact, /Skill compacted from/);
+  });
+
+  it('omits UiPath tool schemas on non-UiPath workspaces and includes them when UiPath skill is active', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pca-prompt-'));
+    try {
+      const session = makeSession();
+      const plainPrompt = buildSystemPrompt(session, tmp, REPO_ROOT, () => '');
+      assert.ok(!plainPrompt.includes('inspect_xaml'));
+
+      session.activeSkills.push('uipath');
+      const uipathPrompt = buildSystemPrompt(session, tmp, REPO_ROOT, () => '');
+      assert.ok(uipathPrompt.includes('inspect_xaml'));
+      assert.ok(uipathPrompt.includes('validate_xaml'));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('immediately prunes older [Tool Result] messages beyond the last 2 turns', () => {
+    const history = [
+      { role: 'user' as const, content: 'Inspect hello.txt' },
+      { role: 'assistant' as const, content: 'Reading file...' },
+      { role: 'user' as const, content: '[Tool Result for read_file]\n--- hello.txt ---\n' + 'line\n'.repeat(150) },
+      { role: 'assistant' as const, content: 'Now editing...' },
+      { role: 'user' as const, content: '[Tool Result for edit_file]\nPatched.' },
+    ];
+    const compacted = compactHistory(history, 10, false, true);
+    assert.equal(compacted, 1);
+    assert.match(history[2].content, /Tool output compacted/);
+    assert.equal(history[4].content, '[Tool Result for edit_file]\nPatched.');
   });
 });
 

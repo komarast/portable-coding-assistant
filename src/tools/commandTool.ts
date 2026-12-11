@@ -62,6 +62,8 @@ export async function toolRunCommand(
     .map((s) => s.trim())
     .filter(Boolean);
 
+  const maxChars = session.config.tokenSaver ? 2000 : 3500;
+
   if (segments.some((s) => isUipInvocation(s)) && !(await hasSystemUip())) {
     const outputs: string[] = [];
     let exitCode = 0;
@@ -82,16 +84,16 @@ export async function toolRunCommand(
       }
     }
     let combined = `ExitCode: ${exitCode}\n${outputs.join('\n')}`.trim();
-    if (combined.length > 3500) {
-      combined = combined.slice(0, 3500) + '\n... [Output truncated to save tokens]';
+    if (combined.length > maxChars) {
+      combined = combined.slice(0, maxChars) + '\n... [Output truncated to save tokens]';
     }
     return combined;
   }
 
   const res = await runShellSegment(command, workspaceRoot);
   let combined = `ExitCode: ${res.exitCode}\n${res.output}`.trim();
-  if (combined.length > 3500) {
-    combined = combined.slice(0, 3500) + '\n... [Output truncated to save tokens]';
+  if (combined.length > maxChars) {
+    combined = combined.slice(0, maxChars) + '\n... [Output truncated to save tokens]';
   }
   return combined;
 }

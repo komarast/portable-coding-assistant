@@ -46,9 +46,11 @@ export interface PcaConfig {
   maxSessionCostUsd: number;
   maxToolSteps: number;
   maxReadLines: number;
+  maxOutputTokens: number;
   keepRecentTurns: number;
   autoApprove: boolean;
   streaming: boolean;
+  tokenSaver: boolean;
   noTools: boolean;
 }
 

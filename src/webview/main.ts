@@ -123,7 +123,11 @@ function renderState(state: StatePayload): void {
   undoBtn.disabled = !state.canUndo;
 
   const totalTok = state.stats.promptTokens + state.stats.completionTokens;
-  costLabel.textContent = `$${state.stats.totalCostUsd.toFixed(5)} / $${state.maxSessionCostUsd.toFixed(2)} · ${totalTok} tok (${state.stats.cachedTokens} cached)`;
+  const cachePct =
+    state.stats.promptTokens > 0
+      ? Math.round((state.stats.cachedTokens / state.stats.promptTokens) * 100)
+      : 0;
+  costLabel.textContent = `$${state.stats.totalCostUsd.toFixed(5)} / $${state.maxSessionCostUsd.toFixed(2)} · ${totalTok} tok (${cachePct}% cached)`;
 
   keyStatus.textContent = state.hasApiKey ? 'Key OK' : 'No Key';
   keyStatus.className = state.hasApiKey ? 'badge' : 'badge warn';

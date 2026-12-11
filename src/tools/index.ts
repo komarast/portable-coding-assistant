@@ -23,18 +23,22 @@ export async function dispatchTool(
 ): Promise<string> {
   const name = String(toolCall.tool || '').toLowerCase();
 
+  const saver = ctx.session.config.tokenSaver;
+
   switch (name) {
     case 'list_files':
       return toolListFiles(
         ctx.workspaceRoot,
         String(toolCall.sub_dir ?? '.'),
-        Number(toolCall.max_depth ?? 2)
+        Number(toolCall.max_depth ?? 2),
+        saver ? 80 : 150
       );
     case 'search_text':
       return toolSearchText(
         ctx.workspaceRoot,
         String(toolCall.pattern ?? ''),
-        String(toolCall.sub_dir ?? '.')
+        String(toolCall.sub_dir ?? '.'),
+        saver ? 25 : 40
       );
     case 'read_file':
       return toolReadFile(

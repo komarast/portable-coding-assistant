@@ -88,9 +88,11 @@ export class PcaViewProvider implements vscode.WebviewViewProvider {
         baseUrl: cfg.get<string>('baseUrl', ''),
         maxSessionCostUsd: cfg.get<number>('maxSessionCostUsd', 0.5),
         maxToolSteps: cfg.get<number>('maxToolSteps', 12),
-        maxReadLines: cfg.get<number>('maxReadLines', 200),
+        maxReadLines: cfg.get<number>('maxReadLines', 120),
+        maxOutputTokens: cfg.get<number>('maxOutputTokens', 2048),
         autoApprove: cfg.get<boolean>('autoApprove', false),
         streaming: cfg.get<boolean>('streaming', true),
+        tokenSaver: cfg.get<boolean>('tokenSaver', true),
       },
       secretKey
     );

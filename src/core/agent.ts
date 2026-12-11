@@ -35,13 +35,19 @@ export async function runAgentTurn(
   extensionRoot: string,
   callbacks: AgentTurnCallbacks
 ): Promise<void> {
-  compactHistory(session.history, session.config.keepRecentTurns, false);
   session.history.push({ role: 'user', content: userMessage });
 
   for (let step = 0; step < session.config.maxToolSteps; step++) {
     if (callbacks.signal?.aborted) {
       throw new Error('Request cancelled by user.');
     }
+
+    compactHistory(
+      session.history,
+      session.config.keepRecentTurns,
+      false,
+      session.config.tokenSaver
+    );
 
     const sysPrompt = buildSystemPrompt(
       session,

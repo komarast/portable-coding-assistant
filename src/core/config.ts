@@ -13,8 +13,10 @@ export interface FilePcaConfig {
   max_session_cost_usd?: number;
   max_tool_steps?: number;
   max_read_lines?: number;
+  max_output_tokens?: number;
   auto_approve?: boolean;
   streaming?: boolean;
+  token_saver?: boolean;
 }
 
 export interface ConfigOverrides {
@@ -26,8 +28,10 @@ export interface ConfigOverrides {
   maxSessionCostUsd?: number;
   maxToolSteps?: number;
   maxReadLines?: number;
+  maxOutputTokens?: number;
   autoApprove?: boolean;
   streaming?: boolean;
+  tokenSaver?: boolean;
 }
 
 export function loadFileConfig(workspaceRoot: string): FilePcaConfig {
@@ -93,10 +97,12 @@ export function resolveConfig(
     fileCfg.api_key ||
     '';
 
+  const tokenSaver = overrides.tokenSaver ?? fileCfg.token_saver ?? true;
   const maxSessionCostUsd =
     overrides.maxSessionCostUsd ?? fileCfg.max_session_cost_usd ?? 0.5;
   const maxToolSteps = overrides.maxToolSteps ?? fileCfg.max_tool_steps ?? 12;
-  const maxReadLines = overrides.maxReadLines ?? fileCfg.max_read_lines ?? 200;
+  const maxReadLines = overrides.maxReadLines ?? fileCfg.max_read_lines ?? (tokenSaver ? 120 : 200);
+  const maxOutputTokens = overrides.maxOutputTokens ?? fileCfg.max_output_tokens ?? (tokenSaver ? 2048 : 4096);
   const autoApprove = overrides.autoApprove ?? fileCfg.auto_approve ?? false;
   const streaming = overrides.streaming ?? fileCfg.streaming ?? true;
 
@@ -109,9 +115,11 @@ export function resolveConfig(
     maxSessionCostUsd,
     maxToolSteps,
     maxReadLines,
-    keepRecentTurns: 10,
+    maxOutputTokens,
+    keepRecentTurns: tokenSaver ? 6 : 10,
     autoApprove,
     streaming,
+    tokenSaver,
     noTools: false,
   };
 }

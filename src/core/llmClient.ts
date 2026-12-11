@@ -52,7 +52,10 @@ export async function llmChatCompletion(
     if (isAnthropic) {
       const sysBlocks: Array<{ type: 'text'; text: string; cache_control: { type: 'ephemeral' } }> =
         [];
-      const chatMsgs: Array<{ role: string; content: string }> = [];
+      const chatMsgs: Array<{
+        role: string;
+        content: string | Array<{ type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }>;
+      }> = [];
       for (const m of messages) {
         if (m.role === 'system') {
           sysBlocks.push({
@@ -64,9 +67,19 @@ export async function llmChatCompletion(
           chatMsgs.push({ role: m.role, content: m.content });
         }
       }
+      // Cache multi-turn conversation prefix: mark the second-to-last message with ephemeral cache_control
+      if (chatMsgs.length >= 3) {
+        const idx = chatMsgs.length - 2;
+        const target = chatMsgs[idx];
+        if (typeof target.content === 'string') {
+          target.content = [
+            { type: 'text', text: target.content, cache_control: { type: 'ephemeral' } },
+          ];
+        }
+      }
       const body: Record<string, unknown> = {
         model: config.model,
-        max_tokens: 4096,
+        max_tokens: config.maxOutputTokens || 2048,
         messages: chatMsgs,
         temperature: 0.1,
       };
@@ -80,6 +93,9 @@ export async function llmChatCompletion(
       messages,
       temperature: 0.1,
     };
+    if (config.maxOutputTokens > 0) {
+      body.max_tokens = config.maxOutputTokens;
+    }
     if (stream) {
       body.stream = true;
       body.stream_options = { include_usage: true };
