@@ -1,0 +1,167 @@
+{
+  "name": "portable-coding-assistant",
+  "displayName": "PCA — Portable Coding Assistant",
+  "description": "Token-efficient, corporate-AVD-friendly agentic coding & UiPath XAML/Desktop Automation assistant with multi-provider support, offline uip emulator, and firewall endpoint probing.",
+  "version": "2.0.0",
+  "publisher": "komarast",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/komarast/portable-coding-assistant.git"
+  },
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "AI",
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "ai",
+    "coding-assistant",
+    "agent",
+    "uipath",
+    "xaml",
+    "claude",
+    "gemini",
+    "openrouter",
+    "deepseek",
+    "avd"
+  ],
+  "activationEvents": [
+    "onView:pca.chatView",
+    "onCommand:pca.openChat",
+    "onCommand:pca.testEndpoints",
+    "onCommand:pca.setApiKey",
+    "onCommand:pca.activateUiPath",
+    "onCommand:pca.newChat",
+    "onCommand:pca.undoLastEdit"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "pca-sidebar",
+          "title": "PCA Assistant",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "pca-sidebar": [
+        {
+          "type": "webview",
+          "id": "pca.chatView",
+          "name": "PCA Chat"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "pca.openChat",
+        "title": "PCA: Open Assistant Chat"
+      },
+      {
+        "command": "pca.newChat",
+        "title": "PCA: New Chat Session"
+      },
+      {
+        "command": "pca.setApiKey",
+        "title": "PCA: Set API Key (Encrypted SecretStorage)"
+      },
+      {
+        "command": "pca.testEndpoints",
+        "title": "PCA: Test Corporate Firewall Endpoints"
+      },
+      {
+        "command": "pca.activateUiPath",
+        "title": "PCA: Activate UiPath Mode"
+      },
+      {
+        "command": "pca.undoLastEdit",
+        "title": "PCA: Undo Last File Edit"
+      }
+    ],
+    "configuration": {
+      "title": "PCA (Portable Coding Assistant)",
+      "properties": {
+        "pca.provider": {
+          "type": "string",
+          "default": "gemini",
+          "enum": [
+            "gemini",
+            "claude",
+            "openrouter",
+            "groq",
+            "deepseek",
+            "openai",
+            "azure-openai",
+            "ollama"
+          ],
+          "description": "Active LLM provider."
+        },
+        "pca.tier": {
+          "type": "string",
+          "default": "cheap",
+          "enum": [
+            "cheap",
+            "smart",
+            "opus"
+          ],
+          "description": "Model tier (cheap, smart, or opus)."
+        },
+        "pca.model": {
+          "type": "string",
+          "default": "",
+          "description": "Optional explicit model ID override (leaves blank to use provider+tier default)."
+        },
+        "pca.baseUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Optional custom API endpoint URL override (e.g., corporate Azure OpenAI gateway)."
+        },
+        "pca.maxSessionCostUsd": {
+          "type": "number",
+          "default": 0.5,
+          "description": "Hard session cost cap in USD (0 disables cap)."
+        },
+        "pca.maxToolSteps": {
+          "type": "number",
+          "default": 12,
+          "description": "Maximum autonomous tool steps per user turn."
+        },
+        "pca.maxReadLines": {
+          "type": "number",
+          "default": 200,
+          "description": "Maximum lines returned per read_file tool call."
+        },
+        "pca.autoApprove": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically approve file edits and shell commands without prompting."
+        },
+        "pca.streaming": {
+          "type": "boolean",
+          "default": true,
+          "description": "Stream LLM responses via SSE when supported (falls back to non-streaming automatically)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node esbuild.mjs --tests && node --test dist/test/*.test.js",
+    "package": "npm run build && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.2"
+  }
+}

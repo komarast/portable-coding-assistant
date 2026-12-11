@@ -1,0 +1,14 @@
+.git/**
+.github/**
+.vscode/**
+src/**
+test/**
+dist/test/**
+dist/*.map
+node_modules/**
+*.ts
+!*.d.ts
+esbuild.mjs
+tsconfig.json
+*.vsix
+.pca.json

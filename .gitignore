@@ -1,7 +1,7 @@
+node_modules/
+dist/
+*.vsix
 .pca.json
-.pca.keys.dpapi.json
-pca.exe
-pca.pdb
-__pycache__/
-*.pyc
+.pca.key.dpapi
+*.log
 .DS_Store
