@@ -1,6 +1,5 @@
 node_modules/
 dist/
-*.vsix
 .pca.json
 .pca.key.dpapi
 *.log
